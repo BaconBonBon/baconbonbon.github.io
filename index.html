@@ -302,22 +302,42 @@ function insertAtSelection(field,value){const start=field.selectionStart??field.
 async function pasteLyrics(id){const field=$(id),request=lyricReviewRequest;try{if(!navigator.clipboard?.readText)throw new Error('unsupported');const value=(await navigator.clipboard.readText()).trim();if($('editorModal').hidden||request!==lyricReviewRequest)return;if(!value){showToast('剪貼簿目前沒有文字。');return}insertAtSelection(field,value)}catch{if($('editorModal').hidden||request!==lyricReviewRequest)return;field.focus();showToast('Safari 未允許讀取剪貼簿，請長按輸入框選擇「貼上」。',null,5000)}}
 const RECOMMENDATION_HEADING=/^you\s+might\s+also\s+like\s*[:：]?$/i;
 const ROMANIZED_RECOMMENDATION=/^(?:[-*•]\s+)?\S.*\s+[-‐‑‒–—−]\s+\S.*\s*[（(](?:romanized|romanised|romanization|romanisation|romaji)[）)]$/i;
+const RECOMMENDATION_SUFFIX=/[（(](?:romanized|romanised|romanization|romanisation|romaji)[）)]$/i;
+const ARTIST_TITLE_PAIR=/^(.+?)\s+(?:-|[‐‑‒–—−:：|])\s+(\S.*)$/;
+function isRomajiWord(word){
+  const syllable=/(?:ky|gy|sh|ch|ts|ry|ny|hy|by|py|my|jy|sy|ty|dy|[kstnhmyrwgzdbpfjv])?[aeiou]|n'?|([kstpcf])(?=\1)/y;
+  while(syllable.lastIndex<word.length){if(!syllable.test(word))return false}
+  return true;
+}
+function looksLikeRomajiLyric(value){
+  const words=value.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').match(/[a-z]+(?:'[a-z]+)*/g)||[];
+  return words.length>=2&&words.every(isRomajiWord)&&words.some(word=>word.length>=3);
+}
 function isLyricNoise(value){return RECOMMENDATION_HEADING.test(value)||/^\d*\s*contributors?$/i.test(value)||/^(?:embed|share|copy link)$/i.test(value)||/https?:\/\/|www\./i.test(value)||(/\bgenius\b/i.test(value)&&/\b(?:lyrics?|romanizations?|verified|meaning)\b/i.test(value))}
 function inspectLyricInput(source,converted=source){
   const original=source.split('\n'),output=converted.split('\n'),kept=[],keptSource=[],removed=[];
   if(original.length!==output.length)throw new Error('轉換後行數不符，未套用任何變更。');
   const originalText=original.map(line=>line.trim()),outputText=output.map(line=>line.trim());
   const recommendations=originalText.map((line,i)=>ROMANIZED_RECOMMENDATION.test(line)||ROMANIZED_RECOMMENDATION.test(outputText[i]));
+  const artists=new Set();
   let inRecommendations=false;
   output.forEach((line,index)=>{
     const raw=original[index],before=originalText[index],after=outputText[index];
     const heading=RECOMMENDATION_HEADING.test(before)||RECOMMENDATION_HEADING.test(after);
-    // Without the heading, require neighboring entries in the same explicit title format.
-    const recommendation=recommendations[index]&&(inRecommendations||recommendations[index-1]||recommendations[index+1]);
     const noise=isLyricNoise(before)||isLyricNoise(after);
+    const value=before.replace(/^[-*•]\s+/,'');
+    const pair=value.match(ARTIST_TITLE_PAIR)||value.match(/^(.+?)\s*[–—−]\s*(\S.*)$/);
+    const titleHint=recommendations[index]||RECOMMENDATION_SUFFIX.test(value)||RECOMMENDATION_SUFFIX.test(after);
+    const artistPrefix=[...artists].some(artist=>value.toLowerCase().startsWith(artist+' '));
+    const lyricReturns=isSectionHeading(before)||isSectionHeading(after)||
+      (!titleHint&&(pair?looksLikeRomajiLyric(pair[1])&&looksLikeRomajiLyric(pair[2]):!artistPrefix&&looksLikeRomajiLyric(after)));
+    // Outside a headed block, still require adjacent explicit recommendation entries.
+    const recommendation=!lyricReturns&&((inRecommendations&&(titleHint||!!pair||artistPrefix))||
+      (recommendations[index]&&(recommendations[index-1]||recommendations[index+1])));
     const suspect=recommendation||noise;
-    if(heading)inRecommendations=true;
-    else if((before||after)&&!suspect)inRecommendations=false;
+    if(heading){inRecommendations=true;artists.clear()}
+    else if(inRecommendations&&recommendation&&pair)artists.add(pair[1].trim().toLowerCase());
+    else if((before||after)&&(lyricReturns||!suspect))inRecommendations=false;
     if(suspect)removed.push({line:index+1,text:before||after});
     else{kept.push(line);keptSource.push(raw)}
   });
