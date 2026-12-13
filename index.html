@@ -80,6 +80,14 @@ html{color-scheme:light dark}body{-webkit-font-smoothing:antialiased;text-render
 /* Larger, easier-to-hit karaoke controls */
 .reader-tools{gap:9px;min-height:68px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));scroll-padding-inline:12px;scroll-snap-type:x proximity}.reader-tools>*{scroll-snap-align:start}.reader-tools .tool-group{gap:6px}.reader-tools .pill,.reader-tools .section-select,.reader-tools .icon-btn,.compact-control{height:50px;min-height:50px}.reader-tools .icon-btn{width:50px;border:1px solid var(--line);background:var(--bg)}.reader-tools .pill{padding:0 15px;font-size:13px}.reader-tools .section-select{max-width:112px;padding:0 12px;font-size:13px}.reader-tools .speed{width:92px}.reader-tools .speed-value{font-size:11px;min-width:42px}.size-cycle{min-width:74px}.size-cycle span{font-size:20px}.size-cycle small{font-size:12px}.reader-tools .line-navigation{gap:6px}.reader-tools #returnLineButton{padding:0 14px;font-size:13px}.reader-tools #themeButton{margin-left:2px}.back-to-top{bottom:calc(80px + env(safe-area-inset-bottom))}
 @media(max-width:760px){.reader-tools{gap:8px;min-height:68px;padding:8px 12px calc(8px + env(safe-area-inset-bottom))}.reader-tools .tool-group{gap:6px}.reader-tools .pill,.reader-tools .section-select,.reader-tools .icon-btn,.compact-control{height:50px;min-height:50px}.reader-tools .icon-btn{width:50px}.reader-tools .speed{width:86px}.reader-tools .section-select{max-width:104px}.back-to-top{bottom:calc(80px + env(safe-area-inset-bottom))}}
+.quick-repair-launch,.quick-repair-actions button,.quick-repair-close,.quick-repair-toggle{min-height:44px}
+.quick-repair-launch{margin:0 12px 8px}
+.quick-repair-dialog h2,.quick-repair-dialog pre,.quick-repair-choice{overflow-wrap:anywhere}
+.quick-repair-choice{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin:6px 0;color:var(--text)}
+.quick-repair-choice input{flex:none;width:18px;height:18px;accent-color:var(--accent)}
+.quick-repair-toggle{padding:12px 0;cursor:pointer;color:var(--accent)}
+.quick-repair-dialog pre{white-space:pre-wrap;max-height:16rem;overflow:auto;font-size:13px}
+.quick-repair-actions{flex-wrap:wrap;gap:8px}
 </style>
 <link rel="stylesheet" href="design.css">
 </head>
@@ -91,6 +99,7 @@ html{color-scheme:light dark}body{-webkit-font-smoothing:antialiased;text-render
  <div class="search" role="search"><svg class="search-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" id="searchInput" placeholder="找歌名、歌手或一句歌詞" oninput="renderList();toggleSearchClear()" aria-label="搜尋歌名、歌手、羅馬拼音" autocomplete="off"><button class="search-clear" id="searchClear" type="button" onclick="clearSearch()" aria-label="清除搜尋" title="清除搜尋" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button></div>
  <div class="tabs" role="tablist" aria-label="歌曲篩選"><button class="tab active" role="tab" aria-selected="true" data-tab="all" onclick="setTab('all')">全部</button><button class="tab" role="tab" aria-selected="false" data-tab="fav" onclick="setTab('fav')">收藏</button><button class="tab" role="tab" aria-selected="false" data-tab="practice" onclick="setTab('practice')">練唱</button><button class="tab" role="tab" aria-selected="false" data-tab="repair" onclick="setTab('repair')">待修</button><button class="tab" role="tab" aria-selected="false" data-tab="recent" onclick="setTab('recent')">最近</button></div>
  <div class="list-heading"><span id="listLabel">你的歌單</span><span id="songCount">0 首</span></div>
+ <button class="secondary quick-repair-launch" id="quickRepairLaunch" type="button" onclick="startQuickRepair()" hidden>開始快速校對</button>
  <div class="song-list" id="songList"></div>
  <div class="library-footer"><button class="primary add-button" onclick="openEditor()">新增歌曲</button></div>
 </aside>
@@ -120,6 +129,21 @@ html{color-scheme:light dark}body{-webkit-font-smoothing:antialiased;text-render
 <div class="dialog-backdrop" id="dataHealthModal" hidden onclick="closeOutside(event,'dataHealthModal')"><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dataHealthTitle"><div class="dialog-header"><h2 id="dataHealthTitle">資料健檢</h2><button class="icon-btn" onclick="closeModal('dataHealthModal')" aria-label="關閉資料健檢">×</button></div><p id="healthSummary">正在檢查歌曲資料…</p><div id="healthList" class="health-list"></div></section></div>
 <div class="dialog-backdrop" id="trashModal" hidden onclick="closeOutside(event,'trashModal')"><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="trashTitle"><div class="dialog-header"><h2 id="trashTitle">垃圾桶</h2><button class="icon-btn" onclick="closeModal('trashModal')" aria-label="關閉垃圾桶">×</button></div><p>刪除的歌曲會留在此裝置，直到你手動清空。</p><div id="trashList"></div><div class="dialog-actions"><button class="secondary" onclick="emptyTrash()">清空垃圾桶</button></div></section></div>
 <div class="toast" id="toast" role="status" hidden></div>
+<div class="dialog-backdrop" id="quickRepairModal" hidden onclick="closeOutside(event,'quickRepairModal')">
+ <section class="dialog quick-repair-dialog" role="dialog" aria-modal="true" aria-labelledby="quickRepairTitle">
+  <div class="dialog-header"><h2 id="quickRepairTitle" tabindex="-1">待修快速校對</h2><button class="icon-btn quick-repair-close" type="button" onclick="closeQuickRepair()" aria-label="關閉快速校對">×</button></div>
+  <p class="hint" id="quickRepairProgress" role="status"></p>
+  <p class="hint" id="quickRepairHelp">只移除你勾選的行；找不到或不確定時，先保留待修。</p>
+  <div id="quickRepairLines" role="group" aria-label="疑似網站雜訊"></div>
+  <details id="quickRepairPreview"><summary class="quick-repair-toggle">查看儲存後的歌詞</summary><pre id="quickRepairRomaji" class="review-preview"></pre><pre id="quickRepairJapanese" class="review-preview" hidden></pre></details>
+  <p id="quickRepairError" class="error" role="alert"></p>
+  <div class="dialog-actions quick-repair-actions">
+   <button class="secondary" type="button" onclick="editQuickRepairSong()">完整編輯</button>
+   <button class="secondary" type="button" onclick="advanceQuickRepair()">略過，下一首</button>
+   <button class="primary" type="button" id="quickRepairSave" onclick="saveQuickRepair()">標記已修</button>
+  </div>
+ </section>
+</div>
 <script>
 'use strict';
 const CONFIG_KEY='romaji_config',CACHE_KEY='romaji_cache',GIST_FILE='romaji-lyrics.json',PREFS_KEY='romaji_preferences';
@@ -134,7 +158,7 @@ let songs=[],base=[],trash=[],currentId=null,editingId=null,currentTab='all',hea
 function readJSON(key,fallback){try{const value=JSON.parse(localStorage.getItem(key));return value===null?fallback:value}catch{return fallback}}
 function text(value){return typeof value==='string'?value:''}
 function normalizeLyrics(value){return text(value).replace(/\r\n?/g,'\n').split('\n').map(l=>l.replace(/[\t ]+$/g,'')).join('\n').trim()}
-function signature(s){return JSON.stringify(s?{title:s.title,artist:s.artist,japanese:s.japanese,romaji:s.romaji,fav:s.fav,tags:s.tags,source:s.source,joysoundStatus:s.joysoundStatus,joysoundNumber:s.joysoundNumber,joysoundQuery:s.joysoundQuery,practice:s.practice,practiceOrder:s.practiceOrder}:null)}
+function signature(s){return JSON.stringify(s?{title:s.title,artist:s.artist,japanese:s.japanese,romaji:s.romaji,fav:s.fav,tags:s.tags,repairReviewed:!!s.repairReviewed,source:s.source,joysoundStatus:s.joysoundStatus,joysoundNumber:s.joysoundNumber,joysoundQuery:s.joysoundQuery,practice:s.practice,practiceOrder:s.practiceOrder}:null)}
 function safeURL(value){try{const u=new URL(value);return ['https:','http:'].includes(u.protocol)?u.href:''}catch{return ''}}
 function normalizeSongs(input){
  const data=Array.isArray(input)?input:input&&input.schemaVersion===2&&Array.isArray(input.songs)?input.songs:null;
@@ -142,10 +166,10 @@ function normalizeSongs(input){
  const seen=new Set();return data.map(s=>{
   if(!s||typeof s!=='object'||typeof s.title!=='string'||!s.title.trim())throw new Error('每首歌曲都需要有效的歌名。');
   const id=typeof s.id==='string'&&s.id?s.id:uid();if(seen.has(id))throw new Error('檔案含重複歌曲 ID，請先修正後再匯入。');seen.add(id);
-  return {id,title:s.title.trim(),artist:text(s.artist),romaji:normalizeLyrics(s.romaji),japanese:normalizeLyrics(s.japanese),fav:!!s.fav,tags:Array.isArray(s.tags)?s.tags.filter(t=>typeof t==='string'):[],source:safeURL(s.source),joysoundStatus:['available','unavailable'].includes(s.joysoundStatus)?s.joysoundStatus:'unknown',joysoundNumber:text(s.joysoundNumber).trim(),joysoundQuery:text(s.joysoundQuery).trim(),practice:!!s.practice,practiceOrder:Number.isFinite(Number(s.practiceOrder))?Number(s.practiceOrder):0,updatedAt:text(s.updatedAt)};
+  return {id,title:s.title.trim(),artist:text(s.artist),romaji:normalizeLyrics(s.romaji),japanese:normalizeLyrics(s.japanese),fav:!!s.fav,tags:Array.isArray(s.tags)?s.tags.filter(t=>typeof t==='string'):[],repairReviewed:s.repairReviewed===true,source:safeURL(s.source),joysoundStatus:['available','unavailable'].includes(s.joysoundStatus)?s.joysoundStatus:'unknown',joysoundNumber:text(s.joysoundNumber).trim(),joysoundQuery:text(s.joysoundQuery).trim(),practice:!!s.practice,practiceOrder:Number.isFinite(Number(s.practiceOrder))?Number(s.practiceOrder):0,updatedAt:text(s.updatedAt)};
  });
 }
-function applyAuditTags(list=songs){let changed=0;const now=new Date().toISOString();list.forEach(song=>{if(AUDIT_TAG_IDS.has(song.id)&&!song.tags.includes('待修')){song.tags=[...song.tags,'待修'];song.updatedAt=now;changed++}});return changed}
+function applyAuditTags(list=songs){let changed=0;const now=new Date().toISOString();list.forEach(song=>{if(AUDIT_TAG_IDS.has(song.id)&&!song.repairReviewed&&!song.tags.includes('待修')){song.tags=[...song.tags,'待修'];song.updatedAt=now;changed++}});return changed}
 function stateKey(){return 'romaji_state_v2:'+ (config.gistId||'local')}
 function loadLocal(){
  dataLoadFailed=false;observedState=localStorage.getItem(stateKey());const state=observedState===null?null:readJSON(stateKey(),{__invalid:true});let legacy=null;
@@ -197,9 +221,14 @@ async function syncNow(manual=false){
 function setTab(tab){healthFilter=null;currentTab=tab;document.querySelectorAll('.tab').forEach(b=>{const on=b.dataset.tab===tab;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on))});renderList()}
 function toggleSearchClear(){const input=$('searchInput'),clear=$('searchClear');if(clear)clear.hidden=!input?.value}
 function clearSearch(){const input=$('searchInput');if(!input)return;input.value='';toggleSearchClear();renderList();input.focus()}
-function renderList(){
+function matchingSongs(){
  const q=$('searchInput').value.trim().toLocaleLowerCase();let list=songs.filter(s=>(currentTab!=='fav'||s.fav)&&(currentTab!=='recent'||prefs.recent[s.id])&&(currentTab!=='practice'||s.practice)&&(currentTab!=='repair'||s.tags.includes('待修'))&&(currentTab!=='health'||matchesHealth(s,healthFilter))&&[s.title,s.artist,s.romaji,s.japanese,s.joysoundNumber||'',...s.tags].join(' ').toLocaleLowerCase().includes(q));
  if(currentTab==='recent')list.sort((a,b)=>(prefs.recent[b.id]||0)-(prefs.recent[a.id]||0));else if(currentTab==='practice')list.sort(practiceSort);else list.sort((a,b)=>Number(b.fav)-Number(a.fav));
+ return list;
+}
+function renderList(){
+ const q=$('searchInput').value.trim(),list=matchingSongs();
+ $('quickRepairLaunch').hidden=currentTab!=='repair'||!list.length;
  const health=HEALTH_RULES.find(rule=>rule.id===healthFilter);$('songCount').textContent=list.length+' 首';$('listLabel').textContent=currentTab==='recent'?'最近唱過的歌':currentTab==='fav'?'喜歡的歌':currentTab==='practice'?'練唱清單':currentTab==='repair'?'待修曲目':currentTab==='health'?'資料健檢 · '+(health?.label||'待處理'):'你的歌單';const root=$('songList');root.replaceChildren();
  if(!list.length){const div=document.createElement('div');div.className='no-songs';div.textContent=q?'找不到這首歌，試試另一句歌詞。':currentTab==='recent'?'打開歌曲後，就會出現在這裡。':currentTab==='fav'?'點擊愛心，留住你常唱的歌。':currentTab==='practice'?'在歌曲頁點擊清單圖示，加入練唱順序。':currentTab==='repair'?'目前沒有標記為待修的歌曲。':currentTab==='health'?'這一項已經全部整理好了。':'還沒有歌曲。從下方新增一首吧。';root.append(div);return}
  list.forEach((song,index)=>{
@@ -353,6 +382,76 @@ for(const id of ['fJapanese','fRomaji']){
   });
 }
 
+let quickRepairQueue=[],quickRepairTotal=0,quickRepairIndex=0,quickRepairDraft=null;
+function startQuickRepair(){
+ quickRepairQueue=matchingSongs().filter(song=>song.tags.includes('待修')).map(song=>song.id);
+ if(!quickRepairQueue.length)return;
+ quickRepairTotal=quickRepairQueue.length;quickRepairIndex=0;
+ openModal('quickRepairModal');renderQuickRepair();
+}
+function closeQuickRepair(){
+ closeModal('quickRepairModal');
+ if($('quickRepairLaunch').hidden)document.querySelector('[data-tab="repair"]')?.focus();
+ else $('quickRepairLaunch').focus();
+}
+function renderQuickRepair(){
+ let song;
+ while(quickRepairQueue.length&&!(song=songs.find(s=>s.id===quickRepairQueue[0]&&s.tags.includes('待修')))){
+  quickRepairQueue.shift();quickRepairIndex++;
+ }
+ if(!song){quickRepairDraft=null;closeQuickRepair();showToast('這輪校對已結束；略過的曲目仍在「待修」。');return}
+ quickRepairDraft={id:song.id,romaji:song.romaji,japanese:song.japanese,choices:[]};
+ $('quickRepairTitle').textContent=song.title;
+ $('quickRepairProgress').textContent='第 '+(quickRepairIndex+1)+' / '+quickRepairTotal+' 首 · '+(song.artist||'未填歌手');
+ $('quickRepairError').textContent='';$('quickRepairPreview').open=false;
+ const root=$('quickRepairLines');root.replaceChildren();
+ for(const [field,name] of [['romaji','羅馬拼音'],['japanese','日文原文']]){
+  for(const item of inspectLyricInput(song[field]).removed){
+   const label=document.createElement('label'),input=document.createElement('input'),caption=document.createElement('span');
+   label.className='quick-repair-choice';input.type='checkbox';
+   caption.textContent=name+' · 第 '+item.line+' 行：'+item.text;
+   input.addEventListener('change',updateQuickRepairPreview);
+   quickRepairDraft.choices.push({field,line:item.line,input});
+   label.append(input,caption);root.append(label);
+  }
+ }
+ $('quickRepairHelp').textContent=quickRepairDraft.choices.length?'勾選確定要移除的行。未勾選的行會保留。':'沒有偵測到常見網站雜訊。可展開歌詞自行確認，或略過並保留待修。';
+ updateQuickRepairPreview();$('quickRepairTitle').focus();
+}
+function quickRepairResult(draft){
+ const output={romaji:draft.romaji,japanese:draft.japanese};let count=0;
+ for(const key of ['romaji','japanese']){
+  const selected=new Set(draft.choices.filter(c=>c.field===key&&c.input.checked).map(c=>c.line));
+  if(selected.size)output[key]=normalizeLyrics(draft[key].split('\n').filter((_,i)=>!selected.has(i+1)).join('\n'));
+  count+=selected.size;
+ }
+ return {...output,count};
+}
+function updateQuickRepairPreview(){
+ const draft=quickRepairDraft,result=quickRepairResult(draft);
+ $('quickRepairRomaji').textContent='羅馬拼音\n'+(result.romaji||'（空白）');
+ $('quickRepairJapanese').hidden=!draft.japanese;
+ $('quickRepairJapanese').textContent='日文原文\n'+(result.japanese||'（空白）');
+ const invalid=!!((draft.romaji&&!result.romaji)||(draft.japanese&&!result.japanese));
+ $('quickRepairSave').disabled=invalid;
+ $('quickRepairError').textContent=invalid?'不能清空整個歌詞欄位，請取消勾選或進入完整編輯。':'';
+ $('quickRepairSave').textContent=result.count?'移除 '+result.count+' 行並標記已修':draft.choices.length?'保留所有行並標記已修':'標記已修';
+}
+function advanceQuickRepair(){quickRepairQueue.shift();quickRepairIndex++;renderQuickRepair()}
+function editQuickRepairSong(){const id=quickRepairDraft?.id;if(!id)return;closeQuickRepair();openEditor(id)}
+function saveQuickRepair(){
+ const draft=quickRepairDraft;if(!draft||$('quickRepairSave').disabled)return;
+ const song=songs.find(s=>s.id===draft.id&&s.tags.includes('待修'));
+ if(syncing){$('quickRepairError').textContent='歌單正在同步，請稍後再試。';return}
+ if(!song||song.romaji!==draft.romaji||song.japanese!==draft.japanese){renderQuickRepair();if(!$('quickRepairModal').hidden)$('quickRepairError').textContent='歌曲資料已更新，請重新確認。';return}
+ const result=quickRepairResult(draft);
+ if(!result.romaji){$('quickRepairError').textContent='缺少羅馬拼音，請進入完整編輯。';return}
+ const before={...song};
+ Object.assign(song,{romaji:result.romaji,japanese:result.japanese,tags:song.tags.filter(tag=>tag!=='待修'),repairReviewed:true,updatedAt:new Date().toISOString()});
+ if(!commit()){Object.assign(song,before,{repairReviewed:before.repairReviewed===true});renderList();$('quickRepairError').textContent='本機尚未儲存，請查看同步狀態後再試。';return}
+ refreshReader();advanceQuickRepair();
+ showToast(result.count?'已移除 '+result.count+' 行並標記已修。':'已標記為修正完成，歌詞未變更。');
+}
 function editorValue(){return JSON.stringify(['fTitle','fArtist','fRomaji','fJapanese','fTags','fSource','fJoysoundStatus','fJoysoundNumber','fJoysoundQuery'].map(id=>$(id).value))+'|'+String($('resolveRepair').checked)}
 function openEditor(id=null){stopScroll();editingId=id;const song=songs.find(s=>s.id===id);$('editorTitle').textContent=song?'編輯這首歌':'收藏一首歌';const values={fTitle:song?.title||'',fArtist:song?.artist||'',fRomaji:song?.romaji||'',fJapanese:song?.japanese||'',fTags:song?.tags.join(', ')||'',fSource:song?.source||'',fJoysoundStatus:song?.joysoundStatus||'unknown',fJoysoundNumber:song?.joysoundNumber||'',fJoysoundQuery:song?.joysoundQuery||''};Object.entries(values).forEach(([key,value])=>$(key).value=value);$('editorError').textContent='';$('preview').hidden=true;++lyricReviewRequest;hideLyricReview();setRomanizing(false);$('romanizeStatus').textContent=JAPANESE_HINT;$('romajiCheckStatus').textContent=ROMAJI_HINT;const repairing=!!song?.tags.includes('待修');$('repairResolveRow').hidden=!repairing;$('resolveRepair').checked=false;editorInitial=editorValue();openModal('editorModal')}
 function previewSong(){const root=$('preview');if(!root.hidden){root.hidden=true;return}root.replaceChildren();const content=formatReadingLyrics($('fRomaji').value)||'貼上羅馬拼音後，就能在這裡預覽。';content.split('\n').forEach(line=>{const el=document.createElement(line?'div':'span');el.className=line?(isSectionHeading(line)?'lyric-section':'preview-line'):'lyric-break';el.textContent=line?line.replace(/^[\[【]|[\]】]$/g,''):'';root.append(el)});root.hidden=false}
@@ -360,7 +459,7 @@ function saveSong(){
  const title=$('fTitle').value.trim(),artist=$('fArtist').value.trim(),romaji=normalizeLyrics($('fRomaji').value);if(!title||!romaji){$('editorError').textContent='請填寫歌名與羅馬拼音。';$(title?'fRomaji':'fTitle').focus();return}
  const source=$('fSource').value.trim();if(source&&!safeURL(source)){$('editorError').textContent='來源請使用有效的 http 或 https 網址。';return}
  const duplicate=songs.find(s=>s.id!==editingId&&s.title.toLocaleLowerCase()===title.toLocaleLowerCase()&&s.artist.toLocaleLowerCase()===artist.toLocaleLowerCase());if(duplicate&&!confirm('歌單已有相同歌名與歌手，仍要保存另一首嗎？'))return;
- let tags=[...new Set($('fTags').value.split(/[,，]/).map(t=>t.trim()).filter(Boolean))];if($('resolveRepair').checked)tags=tags.filter(tag=>tag!=='待修');const fields={title,artist,romaji,japanese:normalizeLyrics($('fJapanese').value),tags,source:safeURL(source),joysoundStatus:$('fJoysoundStatus').value,joysoundNumber:$('fJoysoundNumber').value.trim(),joysoundQuery:$('fJoysoundQuery').value.trim(),updatedAt:new Date().toISOString()};let id=editingId;const existing=songs.find(s=>s.id===id);if(existing)Object.assign(existing,fields);else{id=uid();songs.unshift({id,...fields,fav:false,practice:false,practiceOrder:0})}
+ let tags=[...new Set($('fTags').value.split(/[,，]/).map(t=>t.trim()).filter(Boolean))];if($('resolveRepair').checked)tags=tags.filter(tag=>tag!=='待修');const fields={title,artist,romaji,japanese:normalizeLyrics($('fJapanese').value),tags,source:safeURL(source),joysoundStatus:$('fJoysoundStatus').value,joysoundNumber:$('fJoysoundNumber').value.trim(),joysoundQuery:$('fJoysoundQuery').value.trim(),updatedAt:new Date().toISOString()};let id=editingId;const existing=songs.find(s=>s.id===id);if(existing){if(existing.tags.includes('待修')&&!tags.includes('待修'))existing.repairReviewed=true;Object.assign(existing,fields);}else{id=uid();songs.unshift({id,...fields,fav:false,practice:false,practiceOrder:0})}
  if(commit()){editorInitial=editorValue();closeModal('editorModal',true);selectSong(id);showToast(config.gistId?'已保存在本機，正在同步。':'已收藏這首歌。')}
 }
 function deleteSong(){const s=songs.find(s=>s.id===currentId);if(!s)return;if(!confirm('將「'+s.title+'」移到垃圾桶？可以稍後還原。'))return;savePosition();trash=trash.filter(x=>x.id!==s.id);trash.unshift(clone(s));songs=songs.filter(x=>x.id!==s.id);currentId=null;prefs.lastId=null;stopScroll();commit();refreshReader();$('lyricsWrap').scrollTop=0;showToast('已移到垃圾桶。',()=>restoreSong(s.id))}
@@ -391,7 +490,7 @@ function scrollLyricsToTop(){stopScroll();const wrap=$('lyricsWrap'),reduced=mat
 function openLibrary(){if(focusMode&&!matchMedia('(max-width:760px)').matches)toggleFocus();stopScroll();$('library').classList.add('open');$('overlay').hidden=!matchMedia('(max-width:760px)').matches;$('menuButton').setAttribute('aria-expanded','true');$('searchInput').focus()}
 function closeLibrary(){$('library').classList.remove('open');$('overlay').hidden=true;$('menuButton').setAttribute('aria-expanded','false')}
 function openModal(id){stopScroll();modalTrigger=document.activeElement;$(id).hidden=false;requestAnimationFrame(()=>$(id).querySelector('input,button')?.focus())}
-function closeModal(id,force=false){if(id==='editorModal'&&!force&&editorValue()!==editorInitial&&!confirm('放棄尚未儲存的編輯？'))return;$(id).hidden=true;if(id==='settingsModal')$('cfgToken').value='';modalTrigger?.focus()}
+function closeModal(id,force=false){if(id==='editorModal'&&!force&&editorValue()!==editorInitial&&!confirm('放棄尚未儲存的編輯？'))return;$(id).hidden=true;if(id==='quickRepairModal')quickRepairDraft=null;if(id==='settingsModal')$('cfgToken').value='';modalTrigger?.focus()}
 function closeOutside(e,id){if(e.target.id===id)closeModal(id)}
 function showToast(message,undo=null,duration=3500){clearTimeout(toastTimer);const root=$('toast');root.replaceChildren(document.createTextNode(message));if(undo){const button=document.createElement('button');button.textContent='撤銷';button.onclick=undo;root.append(button)}root.hidden=false;toastTimer=setTimeout(()=>root.hidden=true,duration)}
 function openSettings(){$('cfgGist').value=config.gistId||'';$('cfgToken').value=config.token||'';$('showJapanese').checked=prefs.japanese;$('settingsError').textContent='';openModal('settingsModal')}
@@ -412,7 +511,7 @@ async function checkForUpdate(){const button=$('checkUpdateButton');button.disab
 $('lyricsWrap').addEventListener('scroll',()=>{updateProgress();clearTimeout(window.positionTimer);window.positionTimer=setTimeout(savePosition,250)},{passive:true});['touchstart','wheel','pointerdown'].forEach(event=>$('lyricsWrap').addEventListener(event,stopScroll,{passive:true}));$('lyricsWrap').addEventListener('keydown',e=>{if(['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(e.key))stopScroll()});$('lyricsWrap').tabIndex=0;
 window.addEventListener('pagehide',savePosition);window.addEventListener('online',()=>syncNow());window.addEventListener('offline',()=>setStatus('pending',hasPending()?'離線 · 有待同步變更':'離線 · 使用本機歌單'));window.addEventListener('resize',updateProgress);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopScroll();savePosition()}else{if(joysoundReturnPending&&!$('editorModal').hidden){joysoundReturnPending=false;setTimeout(()=>{$('fJoysoundStatus').focus()},150)}if(!$('setupModal').hidden)return;if(config.gistId)syncNow()}});
-document.addEventListener('keydown',e=>{const modal=[...document.querySelectorAll('.dialog-backdrop')].reverse().find(m=>!m.hidden);if(e.key==='Escape'){if(modal&&modal.id!=='setupModal')closeModal(modal.id);else closeLibrary()}if(e.key==='Tab'&&modal){const items=[...modal.querySelectorAll('button,input,textarea,a,summary')].filter(x=>!x.disabled&&x.getClientRects().length);const first=items[0],last=items.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}}});
+document.addEventListener('keydown',e=>{const modal=[...document.querySelectorAll('.dialog-backdrop')].reverse().find(m=>!m.hidden);if(e.key==='Escape'){if(modal&&modal.id==='quickRepairModal')closeQuickRepair();else if(modal&&modal.id!=='setupModal')closeModal(modal.id);else closeLibrary()}if(e.key==='Tab'&&modal){const items=[...modal.querySelectorAll('button,input,textarea,a,summary')].filter(x=>!x.disabled&&x.getClientRects().length);const first=items[0],last=items.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}}});
 window.addEventListener('storage',e=>{if(e.key===stateKey())showToast('另一個分頁更新了歌單。請在該分頁繼續編輯，避免互相覆蓋。',null,6000)});
 loadLocal();if(config.localOnly&&applyAuditTags())persist();applyTheme();matchMedia('(prefers-color-scheme:dark)').addEventListener('change',applyTheme);setSize(prefs.size);setSpeed(prefs.speed);renderList();currentId=null;refreshReader()
 

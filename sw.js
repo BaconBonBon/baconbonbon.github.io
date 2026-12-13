@@ -1,4 +1,4 @@
-const CACHE = 'romaji-v2-20261210-lyric-review';
+const CACHE = 'romaji-v2-20261213-quick-repair';
 const ASSETS = ['./', './index.html', './design.css', './manifest.json', './icon.svg', './enhancements.js', './romanizer-worker.js'];
 
 self.addEventListener('install', event => {
