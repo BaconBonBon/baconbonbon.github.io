@@ -93,26 +93,31 @@ html{color-scheme:light dark}body{-webkit-font-smoothing:antialiased;text-render
 </head>
 <body>
 <div class="app" id="app">
-<aside class="library" id="library" aria-label="歌曲收藏">
+<aside class="library" id="library" aria-label="歌曲收藏" inert>
+ <button class="icon-btn drawer-close" id="drawerClose" type="button" onclick="closeLibrary()" aria-label="關閉歌單"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
  <div class="brand-row"><div class="brand"><img src="icon.svg" alt=""><div><div class="brand-name">Uta<span style="color:var(--accent)">.</span></div><p class="brand-caption">個人歌詞收藏</p></div></div><button class="icon-btn" onclick="openSettings()" aria-label="設定"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 3-.6 2.2-1.8 1L5 5.6 2.5 9.9l1.6 1.6v2L2.5 15 5 19.3l2.1-.6 1.8 1 .6 2.3h5l.6-2.3 1.8-1 2.1.6 2.5-4.3-1.6-1.5v-2l1.6-1.6L19 5.6l-2.1.6-1.8-1-.6-2.2Z"/><circle cx="12" cy="12.5" r="3"/></svg></button></div>
  <button class="status-btn" onclick="syncNow(true)" title="點擊重試同步"><span class="dot" id="syncDot"></span><span id="syncLabel" role="status">本機收藏</span></button>
  <div class="search" role="search"><svg class="search-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" id="searchInput" placeholder="找歌名、歌手或一句歌詞" oninput="renderList();toggleSearchClear()" aria-label="搜尋歌名、歌手、羅馬拼音" autocomplete="off"><button class="search-clear" id="searchClear" type="button" onclick="clearSearch()" aria-label="清除搜尋" title="清除搜尋" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button></div>
- <div class="tabs" role="tablist" aria-label="歌曲篩選"><button class="tab active" role="tab" aria-selected="true" data-tab="all" onclick="setTab('all')">全部</button><button class="tab" role="tab" aria-selected="false" data-tab="fav" onclick="setTab('fav')">收藏</button><button class="tab" role="tab" aria-selected="false" data-tab="practice" onclick="setTab('practice')">練唱</button><button class="tab" role="tab" aria-selected="false" data-tab="repair" onclick="setTab('repair')">待修</button><button class="tab" role="tab" aria-selected="false" data-tab="recent" onclick="setTab('recent')">最近</button></div>
+ <div class="tabs" role="tablist" aria-label="歌曲篩選"><button class="tab active" role="tab" aria-selected="true" data-tab="all" onclick="setTab('all')">全部</button><button class="tab" role="tab" aria-selected="false" data-tab="fav" onclick="setTab('fav')">收藏</button><button class="tab" role="tab" aria-selected="false" data-tab="practice" onclick="setTab('practice')">本次歌單</button><button class="tab" role="tab" aria-selected="false" data-tab="repair" onclick="setTab('repair')">待修</button><button class="tab" role="tab" aria-selected="false" data-tab="recent" onclick="setTab('recent')">最近</button></div>
  <div class="list-heading"><span id="listLabel">你的歌單</span><span id="songCount">0 首</span></div>
  <button class="secondary quick-repair-launch" id="quickRepairLaunch" type="button" onclick="startQuickRepair()" hidden>開始快速校對</button>
+ <div class="session-bar" id="sessionBar" hidden>
+  <button class="secondary" id="sessionPickButton" type="button" onclick="toggleSessionPicker()">加入歌曲</button>
+  <span id="sessionHint"></span>
+ </div>
  <div class="song-list" id="songList"></div>
- <div class="library-footer"><button class="primary add-button" onclick="openEditor()">新增歌曲</button></div>
+ <div class="library-footer" id="libraryFooter"><button class="primary add-button" onclick="openEditor()">新增歌曲</button></div>
 </aside>
-<main class="reader">
+<main class="reader" id="reader">
  <div id="updateBanner" class="update-banner" hidden><span>新版已準備好</span><button class="secondary" onclick="activateUpdate()">更新</button></div>
- <header class="topbar"><button class="icon-btn mobile-menu" id="menuButton" onclick="openLibrary()" aria-label="開啟歌單" aria-expanded="false"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><button class="icon-btn home-button" id="homeButton" onclick="goHome()" aria-label="回到首頁" title="首頁"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 9-8 9 8"/><path d="M5 10v11h14V10M9 21v-7h6v7"/></svg></button><span class="breadcrumb">你的歌詞收藏 / <span id="readerLabel">首頁</span></span><div class="top-actions"><button class="icon-btn practice-toggle" id="practiceCurrent" onclick="togglePractice(currentId)" aria-label="加入練唱清單" title="練唱清單" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12"/><path d="m3 6 1.2 1.2L6.5 5M3 12l1.2 1.2L6.5 11M3 18l1.2 1.2L6.5 17"/></svg></button><button class="icon-btn favorite" id="favoriteCurrent" onclick="toggleFavorite(currentId)" aria-label="收藏歌曲" hidden><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg></button><button class="icon-btn" id="editButton" onclick="openEditor(currentId)" aria-label="編輯歌曲" hidden><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 5 5-12 12-6 1 1-6Z M14 5l5 5"/></svg></button><button class="icon-btn" id="deleteButton" onclick="deleteSong()" aria-label="刪除歌曲" hidden><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button><button class="pill" id="focusButton" onclick="toggleFocus()" aria-pressed="false" hidden>跟唱模式</button><button class="icon-btn" id="readerSettings" onclick="openSettings()" aria-label="設定"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 3-.6 2.2-1.8 1L5 5.6 2.5 9.9l1.6 1.6v2L2.5 15 5 19.3l2.1-.6 1.8 1 .6 2.3h5l.6-2.3 1.8-1 2.1.6 2.5-4.3-1.6-1.5v-2l1.6-1.6L19 5.6l-2.1.6-1.8-1-.6-2.2Z"/><circle cx="12" cy="12.5" r="3"/></svg></button></div></header>
- <section class="empty home-view" id="emptyView"><div class="empty-orbit" aria-hidden="true">♪</div><h1 id="homeTitle">今天想唱哪一首？</h1><p id="homeSummary">正在整理你的歌單…</p><div class="random-controls"><label for="randomScope">抽選範圍</label><select id="randomScope" onchange="setRandomScope(this.value)" aria-label="隨機抽歌範圍"></select><span id="randomCount"></span></div><div class="home-actions"><button class="primary random-song" id="randomSongButton" onclick="randomSong()"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h3c5 0 7 10 12 10h3"/><path d="m18 14 3 3-3 3M3 17h3c2.2 0 3.8-1.8 5.2-4M15 7c1-.6 1.9-1 3-1h3"/><path d="m18 3 3 3-3 3"/></svg>隨機選一首</button><button class="secondary" onclick="openLibrary()">打開歌單</button><button class="secondary" id="practiceHomeButton" onclick="openPracticeList()">練唱清單</button><button class="secondary" onclick="openDataHealth()">資料健檢</button><button class="secondary" onclick="openEditor()">新增歌曲</button></div>
+ <header class="topbar"><button class="icon-btn mobile-menu" id="menuButton" onclick="toggleLibrary()" aria-label="開啟歌單" aria-controls="library" aria-expanded="false"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><button class="icon-btn home-button" id="homeButton" onclick="goHome()" aria-label="回到首頁" title="首頁"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 9-8 9 8"/><path d="M5 10v11h14V10M9 21v-7h6v7"/></svg></button><span class="breadcrumb">你的歌詞收藏 / <span id="readerLabel">首頁</span></span><div class="top-actions"><button class="icon-btn practice-toggle" id="practiceCurrent" onclick="togglePractice(currentId)" aria-label="加入本次歌單" title="本次歌單" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12"/><path d="m3 6 1.2 1.2L6.5 5M3 12l1.2 1.2L6.5 11M3 18l1.2 1.2L6.5 17"/></svg></button><button class="icon-btn favorite" id="favoriteCurrent" onclick="toggleFavorite(currentId)" aria-label="收藏歌曲" hidden><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg></button><button class="icon-btn" id="editButton" onclick="openEditor(currentId)" aria-label="編輯歌曲" hidden><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 5 5-12 12-6 1 1-6Z M14 5l5 5"/></svg></button><button class="icon-btn" id="deleteButton" onclick="deleteSong()" aria-label="刪除歌曲" hidden><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button><button class="pill" id="focusButton" onclick="toggleFocus()" aria-pressed="false" hidden>跟唱模式</button><button class="icon-btn" id="readerSettings" onclick="openSettings()" aria-label="設定"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 3-.6 2.2-1.8 1L5 5.6 2.5 9.9l1.6 1.6v2L2.5 15 5 19.3l2.1-.6 1.8 1 .6 2.3h5l.6-2.3 1.8-1 2.1.6 2.5-4.3-1.6-1.5v-2l1.6-1.6L19 5.6l-2.1.6-1.8-1-.6-2.2Z"/><circle cx="12" cy="12.5" r="3"/></svg></button></div></header>
+ <section class="empty home-view" id="emptyView"><div class="empty-orbit" aria-hidden="true">♪</div><h1 id="homeTitle">今天想唱哪一首？</h1><p id="homeSummary">正在整理你的歌單…</p><div class="random-controls"><label for="randomScope">抽選範圍</label><select id="randomScope" onchange="setRandomScope(this.value)" aria-label="隨機抽歌範圍"></select><span id="randomCount"></span></div><div class="home-actions"><button class="primary random-song" id="randomSongButton" onclick="randomSong()"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h3c5 0 7 10 12 10h3"/><path d="m18 14 3 3-3 3M3 17h3c2.2 0 3.8-1.8 5.2-4M15 7c1-.6 1.9-1 3-1h3"/><path d="m18 3 3 3-3 3"/></svg>隨機選一首</button><button class="secondary" onclick="openLibrary()">打開歌單</button><button class="secondary" id="practiceHomeButton" onclick="openPracticeList()">本次歌單</button><button class="secondary" onclick="openDataHealth()">資料健檢</button><button class="secondary" onclick="openEditor()">新增歌曲</button></div>
  <section class="quick-guide" aria-labelledby="quickGuideTitle"><div class="quick-guide-heading"><h2 id="quickGuideTitle">快速上手</h2><p>從收藏歌詞到卡拉 OK 練唱，主要功能都在這裡。</p></div><div class="guide-grid">
   <article class="guide-card"><span class="guide-icon"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><div><h3>新增與整理歌曲</h3><p>點選<strong>新增歌曲</strong>，填入歌名、歌手與歌詞；也能加上標籤、來源及日文原文。側邊歌單可搜尋歌名、歌手或歌詞。</p></div></article>
   <article class="guide-card"><span class="guide-icon"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></span><div><h3>搜尋歌詞與 JOYSOUND</h3><p>歌曲頁可搜尋<strong>羅馬拼音、日文原文</strong>及 JOYSOUND；編輯歌曲時可保存收錄狀態與選曲番号。</p></div></article>
-  <article class="guide-card"><span class="guide-icon"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg></span><div><h3>收藏與練唱清單</h3><p>愛心用來收藏常唱歌曲；清單圖示可加入<strong>練唱清單</strong>，並在歌單中調整演唱順序。</p></div></article>
+  <article class="guide-card"><span class="guide-icon"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg></span><div><h3>收藏與本次歌單</h3><p>愛心用來收藏常唱歌曲；把這次要唱的歌加到<strong>本次歌單</strong>，長按每首歌旁的三條線就能拖曳排序。</p></div></article>
   <article class="guide-card"><span class="guide-icon"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 4h12M6 9h12M6 14h8M6 19h10"/></svg></span><div><h3>跟唱閱讀工具</h3><p>底部工具列可調整<strong>字級、自動捲動、段落導覽</strong>與歌詞定位；點擊任一行即可標記目前唱到的位置。</p></div></article>
-  <article class="guide-card"><span class="guide-icon"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3c5 0 7 10 12 10h3M3 17h3c2 0 3.5-1.5 5-4M15 7c1-.6 2-1 3-1h3"/></svg></span><div><h3>隨機抽歌與資料健檢</h3><p>隨機抽歌可依<strong>收藏、練唱、JOYSOUND 或標籤</strong>篩選；資料健檢能找出待修與缺少資訊的歌曲。</p></div></article>
+  <article class="guide-card"><span class="guide-icon"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3c5 0 7 10 12 10h3M3 17h3c2 0 3.5-1.5 5-4M15 7c1-.6 2-1 3-1h3"/></svg></span><div><h3>隨機抽歌與資料健檢</h3><p>隨機抽歌可依<strong>收藏、本次歌單、JOYSOUND 或標籤</strong>篩選；資料健檢能找出待修與缺少資訊的歌曲。</p></div></article>
   <article class="guide-card"><span class="guide-icon"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M7 17a4 4 0 0 1 0-8 6 6 0 0 1 11.5 1.5A3.5 3.5 0 0 1 18 17H7Z"/><path d="M12 12v8m-3-3 3 3 3-3"/></svg></span><div><h3>同步、備份與外觀</h3><p>設定中的 Gist 會同步歌單；也能<strong>匯出 JSON 備份、切換深淺色</strong>及手動檢查 App 更新。</p></div></article>
  </div></section></section>
  <div class="lyrics-wrap" id="lyricsWrap" hidden><article class="lyrics-inner"><header class="song-heading"><h1 id="songTitle"></h1><div class="artist-line" id="songArtist"></div><div class="joysound-meta" id="joysoundMeta" hidden></div><a id="sourceLink" class="source" target="_blank" rel="noopener noreferrer" hidden>歌詞來源 ↗</a><button class="secondary lyric-search reader-search" onclick="searchLyrics(false,'romaji')" title="在 Google 新分頁搜尋"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>羅馬拼音</button><button class="secondary lyric-search reader-search" onclick="searchLyrics(false,'japanese')"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>日文原文</button><button class="secondary lyric-search reader-search joysound-search" onclick="searchJoysound(false)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17V7h14v10zM9 7V4h6v3M8 12h8"/></svg>JOYSOUND</button></header><div class="romaji" id="romajiText" aria-label="羅馬拼音歌詞，點選一行可標記進度"></div><div class="japanese" id="japaneseText" hidden></div></article></div>
@@ -218,36 +223,43 @@ async function syncNow(manual=false){
  finally{syncing=false;const again=syncAgain||(success&&hasPending());syncAgain=false;if(again)scheduleSync()}
  return success;
 }
-function setTab(tab){healthFilter=null;currentTab=tab;document.querySelectorAll('.tab').forEach(b=>{const on=b.dataset.tab===tab;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on))});renderList()}
+function setTab(tab){sessionPicking=false;healthFilter=null;currentTab=tab;document.querySelectorAll('.tab').forEach(b=>{const on=b.dataset.tab===tab;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on))});renderList()}
 function toggleSearchClear(){const input=$('searchInput'),clear=$('searchClear');if(clear)clear.hidden=!input?.value}
 function clearSearch(){const input=$('searchInput');if(!input)return;input.value='';toggleSearchClear();renderList();input.focus()}
 function matchingSongs(){
- const q=$('searchInput').value.trim().toLocaleLowerCase();let list=songs.filter(s=>(currentTab!=='fav'||s.fav)&&(currentTab!=='recent'||prefs.recent[s.id])&&(currentTab!=='practice'||s.practice)&&(currentTab!=='repair'||s.tags.includes('待修'))&&(currentTab!=='health'||matchesHealth(s,healthFilter))&&[s.title,s.artist,s.romaji,s.japanese,s.joysoundNumber||'',...s.tags].join(' ').toLocaleLowerCase().includes(q));
- if(currentTab==='recent')list.sort((a,b)=>(prefs.recent[b.id]||0)-(prefs.recent[a.id]||0));else if(currentTab==='practice')list.sort(practiceSort);else list.sort((a,b)=>Number(b.fav)-Number(a.fav));
+ const q=$('searchInput').value.trim().toLocaleLowerCase();let list=songs.filter(s=>(currentTab!=='fav'||s.fav)&&(currentTab!=='recent'||prefs.recent[s.id])&&(currentTab!=='practice'||(sessionPicking?!s.practice:s.practice))&&(currentTab!=='repair'||s.tags.includes('待修'))&&(currentTab!=='health'||matchesHealth(s,healthFilter))&&[s.title,s.artist,s.romaji,s.japanese,s.joysoundNumber||'',...s.tags].join(' ').toLocaleLowerCase().includes(q));
+ if(currentTab==='recent')list.sort((a,b)=>(prefs.recent[b.id]||0)-(prefs.recent[a.id]||0));else if(currentTab==='practice'&&!sessionPicking)list.sort(practiceSort);else list.sort((a,b)=>Number(b.fav)-Number(a.fav));
  return list;
 }
 function renderList(){
  const q=$('searchInput').value.trim(),list=matchingSongs();
+ const queue=currentTab==='practice'?practiceQueue():[];
+ const session=currentTab==='practice';
+ $('sessionBar').hidden=!session;
+ $('libraryFooter').hidden=session;
+ $('sessionPickButton').textContent=sessionPicking?'完成選歌':'加入歌曲';
+ $('sessionHint').textContent=sessionPicking?'搜尋並點「加入」，可一次選多首。':q?'清除搜尋後即可排序。':'長按三條線拖曳，輕點可上下移動。';
  $('quickRepairLaunch').hidden=currentTab!=='repair'||!list.length;
- const health=HEALTH_RULES.find(rule=>rule.id===healthFilter);$('songCount').textContent=list.length+' 首';$('listLabel').textContent=currentTab==='recent'?'最近唱過的歌':currentTab==='fav'?'喜歡的歌':currentTab==='practice'?'練唱清單':currentTab==='repair'?'待修曲目':currentTab==='health'?'資料健檢 · '+(health?.label||'待處理'):'你的歌單';const root=$('songList');root.replaceChildren();
- if(!list.length){const div=document.createElement('div');div.className='no-songs';div.textContent=q?'找不到這首歌，試試另一句歌詞。':currentTab==='recent'?'打開歌曲後，就會出現在這裡。':currentTab==='fav'?'點擊愛心，留住你常唱的歌。':currentTab==='practice'?'在歌曲頁點擊清單圖示，加入練唱順序。':currentTab==='repair'?'目前沒有標記為待修的歌曲。':currentTab==='health'?'這一項已經全部整理好了。':'還沒有歌曲。從下方新增一首吧。';root.append(div);return}
+ const health=HEALTH_RULES.find(rule=>rule.id===healthFilter);$('songCount').textContent=list.length+' 首';$('listLabel').textContent=currentTab==='recent'?'最近唱過的歌':currentTab==='fav'?'喜歡的歌':sessionPicking?'挑選歌曲':currentTab==='practice'?'本次歌單':currentTab==='repair'?'待修曲目':currentTab==='health'?'資料健檢 · '+(health?.label||'待處理'):'你的歌單';const root=$('songList');root.replaceChildren();
+ if(!list.length){const div=document.createElement('div');div.className='no-songs';div.textContent=q?'找不到這首歌，試試另一句歌詞。':currentTab==='recent'?'打開歌曲後，就會出現在這裡。':currentTab==='fav'?'點擊愛心，留住你常唱的歌。':sessionPicking?'沒有可加入的歌曲。':currentTab==='practice'?'這次還沒排歌。按「加入歌曲」開始。':currentTab==='repair'?'目前沒有標記為待修的歌曲。':currentTab==='health'?'這一項已經全部整理好了。':'還沒有歌曲。從下方新增一首吧。';root.append(div);return}
  list.forEach((song,index)=>{
-  const row=document.createElement('div');row.className='song-row'+(song.id===currentId?' active':'');const open=document.createElement('button');open.className='song-open';open.onclick=()=>selectSong(song.id);open.setAttribute('aria-label','開啟 '+song.title);const identifiers=document.createElement('span');identifiers.className='song-identifiers';const num=document.createElement('span');num.className='song-number';num.textContent=String(index+1).padStart(2,'0');identifiers.append(num);if(song.joysoundNumber){const choice=document.createElement('span');choice.className='song-choice-number';choice.textContent='選 '+song.joysoundNumber;choice.title='JOYSOUND 選曲番号 '+song.joysoundNumber;identifiers.append(choice)}const meta=document.createElement('span');meta.className='song-meta';const title=document.createElement('span');title.className='song-title';title.textContent=song.title;const artist=document.createElement('span');artist.className='song-artist';artist.textContent=(currentTab==='repair'?'待修 · ':song.practice?'練唱 · ':'')+(song.artist||'未填歌手');if(song.practice||currentTab==='repair')artist.classList.add('practice-mark');meta.append(title,artist);open.append(identifiers,meta);
-  if(currentTab==='practice'){const controls=document.createElement('span');controls.className='queue-controls';const up=document.createElement('button');up.className='icon-btn';up.innerHTML=uiIcon('up');up.setAttribute('aria-label','將 '+song.title+' 往前移');up.disabled=index===0;up.onclick=()=>movePractice(song.id,-1);const down=document.createElement('button');down.className='icon-btn';down.innerHTML=uiIcon('down');down.setAttribute('aria-label','將 '+song.title+' 往後移');down.disabled=index===list.length-1;down.onclick=()=>movePractice(song.id,1);controls.append(up,down);row.append(open,controls)}else row.append(open);
+  const row=document.createElement('div');row.className='song-row'+(song.id===currentId?' active':'');row.dataset.songId=song.id;const open=document.createElement('button');open.className='song-open';open.onclick=()=>selectSong(song.id);open.setAttribute('aria-label','開啟 '+song.title);const identifiers=document.createElement('span');identifiers.className='song-identifiers';const num=document.createElement('span');num.className='song-number';num.textContent=String(currentTab==='practice'&&!sessionPicking?queue.indexOf(song)+1:index+1).padStart(2,'0');identifiers.append(num);if(song.joysoundNumber){const choice=document.createElement('span');choice.className='song-choice-number';choice.textContent='選 '+song.joysoundNumber;choice.title='JOYSOUND 選曲番号 '+song.joysoundNumber;identifiers.append(choice)}const meta=document.createElement('span');meta.className='song-meta';const title=document.createElement('span');title.className='song-title';title.textContent=song.title;const artist=document.createElement('span');artist.className='song-artist';artist.textContent=(currentTab==='repair'?'待修 · ':song.practice&&currentTab!=='practice'?'已排入 · ':'')+(song.artist||'未填歌手');if(song.practice||currentTab==='repair')artist.classList.add('practice-mark');meta.append(title,artist);open.append(identifiers,meta);
+  row.append(open);
+  if(currentTab==='practice'){renderSessionControls(row,song,queue,q);root.append(row);return}
   const favorite=document.createElement('button');favorite.className='icon-btn favorite'+(song.fav?' on':'');favorite.innerHTML=uiIcon('heart');favorite.setAttribute('aria-label',(song.fav?'取消收藏 ':'收藏 ')+song.title);favorite.setAttribute('aria-pressed',String(song.fav));favorite.onclick=()=>toggleFavorite(song.id);row.append(favorite);root.append(row);
  });
 }
 function savePosition(){if(currentId){prefs.positions[currentId]=$('lyricsWrap').scrollTop;savePrefs()}}
 function selectSong(id){if(!songs.some(s=>s.id===id))return;savePosition();stopScroll();$('moreMenu')?.removeAttribute('open');currentId=id;prefs.lastId=id;prefs.recent[id]=Date.now();savePrefs();loadSongSpeed();refreshReader();renderList();closeLibrary();requestAnimationFrame(()=>{$('lyricsWrap').scrollTop=prefs.positions[id]||0;updateProgress()})}
 function randomCandidates(scope=prefs.randomScope){if(scope==='fav')return songs.filter(s=>s.fav);if(scope==='practice')return songs.filter(s=>s.practice);if(scope==='joysound')return songs.filter(s=>s.joysoundStatus==='available');if(scope.startsWith('tag:'))return songs.filter(s=>s.tags.includes(scope.slice(4)));return songs}
-function renderHome(){const count=songs.length,favorites=songs.filter(song=>song.fav).length,practice=songs.filter(song=>song.practice).length,repairs=songs.filter(song=>song.tags?.includes('待修')).length;$('homeTitle').textContent=count?'今天想唱哪一首？':'把喜歡的歌，留在這裡。';$('homeSummary').textContent=count?'已收藏 '+count+' 首歌 · '+favorites+' 首常唱'+(practice?' · '+practice+' 首練唱':'')+(repairs?' · '+repairs+' 首待修':''):'新增第一首歌曲，建立你的日文歌詞收藏。';const select=$('randomScope'),options=[['all','全部歌曲'],['fav','收藏'],['practice','練唱清單'],['joysound','JOYSOUND 已收錄']];[...new Set(songs.flatMap(s=>s.tags))].sort((a,b)=>a.localeCompare(b,'zh-Hant')).forEach(tag=>options.push(['tag:'+tag,'標籤：'+tag]));select.replaceChildren(...options.map(([value,label])=>new Option(label,value)));if(!options.some(([value])=>value===prefs.randomScope))prefs.randomScope='all';select.value=prefs.randomScope;const eligible=randomCandidates();$('randomCount').textContent=eligible.length+' 首';$('randomSongButton').disabled=!eligible.length;$('practiceHomeButton').textContent='練唱清單'+(practice?'（'+practice+'）':'')}
+function renderHome(){const count=songs.length,favorites=songs.filter(song=>song.fav).length,practice=songs.filter(song=>song.practice).length,repairs=songs.filter(song=>song.tags?.includes('待修')).length;$('homeTitle').textContent=count?'今天想唱哪一首？':'把喜歡的歌，留在這裡。';$('homeSummary').textContent=count?'已收藏 '+count+' 首歌 · '+favorites+' 首常唱'+(practice?' · '+practice+' 首已排入':'')+(repairs?' · '+repairs+' 首待修':''):'新增第一首歌曲，建立你的日文歌詞收藏。';const select=$('randomScope'),options=[['all','全部歌曲'],['fav','收藏'],['practice','本次歌單'],['joysound','JOYSOUND 已收錄']];[...new Set(songs.flatMap(s=>s.tags))].sort((a,b)=>a.localeCompare(b,'zh-Hant')).forEach(tag=>options.push(['tag:'+tag,'標籤：'+tag]));select.replaceChildren(...options.map(([value,label])=>new Option(label,value)));if(!options.some(([value])=>value===prefs.randomScope))prefs.randomScope='all';select.value=prefs.randomScope;const eligible=randomCandidates();$('randomCount').textContent=eligible.length+' 首';$('randomSongButton').disabled=!eligible.length;$('practiceHomeButton').textContent='本次歌單'+(practice?'（'+practice+'）':'')}
 function setRandomScope(scope){prefs.randomScope=scope;savePrefs();renderHome()}
 function openPracticeList(){setTab('practice');openLibrary()}
 function goHome(){savePosition();stopScroll();$('moreMenu')?.removeAttribute('open');if(focusMode)toggleFocus();currentId=null;$('lyricsWrap').scrollTop=0;refreshReader();renderList();closeLibrary()}
 function randomSong(){const candidates=randomCandidates();if(!candidates.length){showToast('這個範圍目前沒有可抽選的歌曲。');return}const values=new Uint32Array(1);crypto.getRandomValues(values);const song=candidates[values[0]%candidates.length];selectSong(song.id);showToast('今天就唱「'+song.title+'」吧。')}
 function refreshReader(){
  const song=songs.find(x=>x.id===currentId);if(!song){currentId=null;stopScroll();$('emptyView').hidden=false;['lyricsWrap','readerTools','progressBar','practiceCurrent','favoriteCurrent','editButton','deleteButton','focusButton','moreMenuEdit','moreMenuDelete'].forEach(id=>$(id).hidden=true);$('readerLabel').textContent='首頁';$('homeButton').classList.add('on');$('homeButton').setAttribute('aria-current','page');$('backToTop').hidden=true;renderHome();return}
- $('emptyView').hidden=true;['lyricsWrap','readerTools','progressBar','practiceCurrent','favoriteCurrent','editButton','deleteButton','focusButton','moreMenuEdit','moreMenuDelete'].forEach(id=>$(id).hidden=false);$('homeButton').classList.remove('on');$('homeButton').removeAttribute('aria-current');$('songTitle').textContent=song.title;$('songArtist').textContent=song.artist||'未填歌手';$('readerLabel').textContent='Romaji';renderJoysoundMeta(song);renderLyrics(song);$('japaneseText').textContent=song.japanese;$('japaneseText').hidden=!prefs.japanese||!song.japanese;$('sourceLink').hidden=!safeURL(song.source);if(safeURL(song.source))$('sourceLink').href=safeURL(song.source);$('practiceCurrent').classList.toggle('on',song.practice);$('practiceCurrent').setAttribute('aria-pressed',String(song.practice));$('practiceCurrent').setAttribute('aria-label',(song.practice?'移出':'加入')+'練唱清單');$('favoriteCurrent').innerHTML=uiIcon('heart');$('favoriteCurrent').classList.toggle('on',song.fav);$('favoriteCurrent').setAttribute('aria-pressed',String(song.fav));updateProgress();
+ $('emptyView').hidden=true;['lyricsWrap','readerTools','progressBar','practiceCurrent','favoriteCurrent','editButton','deleteButton','focusButton','moreMenuEdit','moreMenuDelete'].forEach(id=>$(id).hidden=false);$('homeButton').classList.remove('on');$('homeButton').removeAttribute('aria-current');$('songTitle').textContent=song.title;$('songArtist').textContent=song.artist||'未填歌手';$('readerLabel').textContent='Romaji';renderJoysoundMeta(song);renderLyrics(song);$('japaneseText').textContent=song.japanese;$('japaneseText').hidden=!prefs.japanese||!song.japanese;$('sourceLink').hidden=!safeURL(song.source);if(safeURL(song.source))$('sourceLink').href=safeURL(song.source);$('practiceCurrent').classList.toggle('on',song.practice);$('practiceCurrent').setAttribute('aria-pressed',String(song.practice));$('practiceCurrent').setAttribute('aria-label',(song.practice?'移出':'加入')+'本次歌單');$('favoriteCurrent').innerHTML=uiIcon('heart');$('favoriteCurrent').classList.toggle('on',song.fav);$('favoriteCurrent').setAttribute('aria-pressed',String(song.fav));updateProgress();
 }
 
 function uiIcon(name){const icons={"menu":"<path d=\"M4 6h16M4 12h16M4 18h16\"/>","heart":"<path d=\"M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z\"/>","edit":"<path d=\"m16 3 5 5-12 12-6 1 1-6Z M14 5l5 5\"/>","trash":"<path d=\"M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7\"/>","up":"<path d=\"m6 14 6-6 6 6\"/>","down":"<path d=\"m6 10 6 6 6-6\"/>"};return '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[name]+'</svg>'}
@@ -278,8 +290,107 @@ function followReadingLine(){if(!scrolling)return;const wrap=$('lyricsWrap'),ban
 
 function practiceSort(a,b){return (a.practiceOrder||Number.MAX_SAFE_INTEGER)-(b.practiceOrder||Number.MAX_SAFE_INTEGER)||a.title.localeCompare(b.title,'ja')}
 function normalizePracticeOrder(){songs.filter(s=>s.practice).sort(practiceSort).forEach((song,index)=>song.practiceOrder=index+1)}
-function togglePractice(id){const song=songs.find(s=>s.id===id);if(!song)return;if(song.practice){song.practice=false;song.practiceOrder=0}else{song.practice=true;song.practiceOrder=Math.max(0,...songs.map(s=>s.practiceOrder||0))+1}song.updatedAt=new Date().toISOString();normalizePracticeOrder();commit();refreshReader();renderHome();showToast(song.practice?'已加入練唱清單。':'已移出練唱清單。')}
-function movePractice(id,direction){normalizePracticeOrder();const queue=songs.filter(s=>s.practice).sort(practiceSort),index=queue.findIndex(s=>s.id===id),target=index+direction;if(index<0||target<0||target>=queue.length)return;[queue[index].practiceOrder,queue[target].practiceOrder]=[queue[target].practiceOrder,queue[index].practiceOrder];const now=new Date().toISOString();queue[index].updatedAt=now;queue[target].updatedAt=now;commit()}
+let sessionPicking=false,sessionDrag=null;
+function practiceQueue(){return songs.filter(s=>s.practice).sort(practiceSort)}
+function changeSessionMembership(id,add){
+ const song=songs.find(s=>s.id===id);if(!song||song.practice===add)return false;
+ const previous={practice:song.practice,practiceOrder:song.practiceOrder,updatedAt:song.updatedAt};
+ song.practice=add;song.practiceOrder=add?Math.max(0,...practiceQueue().filter(s=>s!==song).map(s=>s.practiceOrder||0))+1:0;
+ song.updatedAt=new Date().toISOString();
+ if(!commit()){Object.assign(song,previous);renderList();return false}
+ refreshReader();renderHome();
+ showToast(add?'已加入本次歌單。':'已移出本次歌單；收藏和歌詞仍保留。');
+ return true;
+}
+function togglePractice(id){const song=songs.find(s=>s.id===id);if(song)changeSessionMembership(id,!song.practice)}
+function toggleSessionPicker(){
+ sessionPicking=!sessionPicking;$('searchInput').value='';toggleSearchClear();renderList();$('songList').scrollTop=0;
+ if(sessionPicking)$('searchInput').focus();else $('sessionPickButton').focus();
+}
+function focusSessionRow(id,selector='.session-handle'){
+ const row=[...$('songList').children].find(el=>el.dataset.songId===id);
+ (row?.querySelector(selector)||$('sessionPickButton')).focus({preventScroll:true});
+}
+function sessionIcon(path){return '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="'+path+'"/></svg>'}
+function renderSessionControls(row,song,queue,query){
+ const button=(className,label,html)=>{const b=document.createElement('button');b.type='button';b.className=className;b.setAttribute('aria-label',label);b.title=label;b.innerHTML=html;return b};
+ if(sessionPicking){
+  const add=button('secondary session-add','加入 '+song.title,'加入');
+  add.onclick=()=>{if(changeSessionMembership(song.id,true))($('songList').querySelector('.session-add')||$('sessionPickButton')).focus({preventScroll:true})};
+  row.append(add);return;
+ }
+ row.classList.add('session-row');
+ const handle=button('icon-btn session-handle','排序 '+song.title,sessionIcon('M5 7h14M5 12h14M5 17h14'));
+ handle.disabled=!!query||queue.length<2;
+ const actions=document.createElement('div');actions.className='session-sort-actions';actions.hidden=true;
+ handle.setAttribute('aria-expanded','false');
+ handle.onclick=event=>{if(event.detail&&performance.now()<Number(handle.dataset.suppressClick))return;actions.hidden=!actions.hidden;handle.setAttribute('aria-expanded',String(!actions.hidden))};
+ for(const [direction,label] of [[-1,'往上移'],[1,'往下移']]){
+  const control=button('secondary',label+'：'+song.title,label);
+  control.disabled=direction<0?queue[0]===song:queue.at(-1)===song;
+  control.onclick=()=>movePractice(song.id,direction);actions.append(control);
+ }
+ const remove=button('icon-btn session-remove','移出本次歌單：'+song.title,sessionIcon('M5 12h14'));
+ remove.onclick=()=>{const i=queue.indexOf(song),neighbor=queue[i+1]||queue[i-1];if(changeSessionMembership(song.id,false))focusSessionRow(neighbor?.id,'.session-remove')};
+ row.prepend(handle);row.append(remove,actions);
+ bindSessionHandle(handle,row,song.id);
+}
+function movePractice(id,direction){const queue=practiceQueue();reorderSession(id,queue.findIndex(song=>song.id===id)+direction)}
+function reorderSession(id,target){
+ const queue=practiceQueue(),from=queue.findIndex(song=>song.id===id);
+ if(from<0||target<0||target>=queue.length||from===target)return false;
+ const original=queue.map(song=>[song,song.practiceOrder,song.updatedAt]);
+ queue.splice(target,0,queue.splice(from,1)[0]);
+ const now=new Date().toISOString();
+ queue.forEach((song,i)=>{if(song.practiceOrder!==i+1){song.practiceOrder=i+1;song.updatedAt=now}});
+ if(!commit()){original.forEach(([song,order,time])=>{song.practiceOrder=order;song.updatedAt=time});renderList();focusSessionRow(id);return false}
+ focusSessionRow(id);showToast('已移到第 '+(target+1)+' 首。');return true;
+}
+function bindSessionHandle(handle,row,id){
+ handle.addEventListener('contextmenu',e=>e.preventDefault());
+ handle.addEventListener('pointerdown',e=>{
+  if(handle.disabled||!e.isPrimary||e.button!==0||sessionDrag)return;
+  const drag={id,row,handle,pointerId:e.pointerId,startY:e.clientY,y:e.clientY,startX:e.clientX,active:false,target:-1,frame:0};
+  sessionDrag=drag;
+  handle.setPointerCapture(e.pointerId);
+  drag.timer=setTimeout(()=>{
+   if(sessionDrag!==drag||!row.isConnected){finishSessionDrag(drag,false);return}
+   drag.active=true;row.classList.add('session-lifted');paintSessionDrag(drag);
+  },360);
+ });
+ handle.addEventListener('pointermove',e=>{
+  const drag=sessionDrag;if(!drag||drag.pointerId!==e.pointerId||drag.handle!==handle)return;
+  if(!drag.active&&Math.hypot(e.clientY-drag.startY,e.clientX-drag.startX)>10){finishSessionDrag(drag,false);return}
+  drag.y=e.clientY;
+ });
+ handle.addEventListener('pointerup',e=>{if(sessionDrag?.pointerId===e.pointerId&&sessionDrag.handle===handle)finishSessionDrag(sessionDrag,true)});
+ for(const type of ['pointercancel','lostpointercapture'])handle.addEventListener(type,e=>{if(sessionDrag?.pointerId===e.pointerId&&sessionDrag.handle===handle)finishSessionDrag(sessionDrag,false)});
+}
+function paintSessionDrag(drag){
+ if(sessionDrag!==drag)return;
+ if(!drag.row.isConnected){finishSessionDrag(drag,false);return}
+ const root=$('songList'),area=root.getBoundingClientRect(),rows=[...root.querySelectorAll('.session-row')];
+ let scroll=0;
+ if(drag.y<area.top+42)scroll=-Math.min(20,(area.top+42-drag.y)/3);
+ else if(drag.y>area.bottom-42)scroll=Math.min(20,(drag.y-area.bottom+42)/3);
+ if(scroll)root.scrollTop+=scroll;
+ const rest=rows.filter(row=>row!==drag.row);
+ const index=rest.findIndex(row=>{const rect=row.getBoundingClientRect();return drag.y<rect.top+rect.height/2});
+ drag.target=index<0?rest.length:index;
+ const marker=index<0?rest.at(-1):rest[index],edge=index<0?'session-drop-after':'session-drop-before';
+ if(marker!==drag.marker||edge!==drag.edge){drag.marker?.classList.remove('session-drop-before','session-drop-after');marker?.classList.add(edge);drag.marker=marker;drag.edge=edge}
+ drag.frame=requestAnimationFrame(()=>paintSessionDrag(drag));
+}
+function finishSessionDrag(drag,drop){
+ if(sessionDrag!==drag)return;
+ sessionDrag=null;clearTimeout(drag.timer);cancelAnimationFrame(drag.frame);
+ drag.row.classList.remove('session-lifted');drag.marker?.classList.remove('session-drop-before','session-drop-after');
+ if(drag.handle.hasPointerCapture(drag.pointerId))drag.handle.releasePointerCapture(drag.pointerId);
+ if(!drag.active)return;
+ drag.handle.dataset.suppressClick=performance.now()+400;
+ if(drop&&drag.row.isConnected&&currentTab==='practice'&&!sessionPicking&&!$('searchInput').value.trim())reorderSession(drag.id,drag.target);
+ scheduleDrawerClose();
+}
 function toggleFavorite(id){const song=songs.find(s=>s.id===id);if(!song)return;song.fav=!song.fav;song.updatedAt=new Date().toISOString();commit();refreshReader();renderHome()}
 
 
@@ -519,8 +630,46 @@ function scrollStep(time){if(!scrolling)return;const wrap=$('lyricsWrap');if(las
 function stopScroll(){scrolling=false;cancelAnimationFrame(scrollFrame);lastFrame=0;scrollFraction=0;$('scrollButton').textContent='自動捲動';$('scrollButton').setAttribute('aria-label','開始自動捲動');$('scrollButton').classList.remove('on');$('scrollButton').setAttribute('aria-pressed','false')}
 function updateProgress(){followReadingLine();const wrap=$('lyricsWrap'),max=wrap.scrollHeight-wrap.clientHeight;$('progressFill').style.width=(max>0?Math.min(100,wrap.scrollTop/max*100):100)+'%';$('backToTop').hidden=wrap.hidden||wrap.scrollTop<240}
 function scrollLyricsToTop(){stopScroll();const wrap=$('lyricsWrap'),reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;wrap.scrollTo({top:0,behavior:reduced?'auto':'smooth'});$('backToTop').hidden=true;setTimeout(updateProgress,reduced?0:350)}
-function openLibrary(){if(focusMode&&!matchMedia('(max-width:760px)').matches)toggleFocus();stopScroll();$('library').classList.add('open');$('overlay').hidden=!matchMedia('(max-width:760px)').matches;$('menuButton').setAttribute('aria-expanded','true');$('searchInput').focus()}
-function closeLibrary(){$('library').classList.remove('open');$('overlay').hidden=true;$('menuButton').setAttribute('aria-expanded','false')}
+const drawerHover=matchMedia('(hover: hover) and (pointer: fine)');
+let drawerMode='',drawerTimer;
+function hasOpenDialog(){return !!document.querySelector('.dialog-backdrop:not([hidden]),#setupModal:not([hidden])')}
+function openLibrary(mode='pinned'){
+ clearTimeout(drawerTimer);
+ if(drawerMode==='pinned'&&mode==='hover')return;
+ if(mode==='pinned')stopScroll();
+ drawerMode=mode;$('library').inert=false;$('library').classList.add('open');
+ $('reader').inert=mode==='pinned';
+ $('overlay').hidden=mode!=='pinned';
+ $('menuButton').setAttribute('aria-expanded','true');$('menuButton').setAttribute('aria-label','關閉歌單');
+ if(mode==='pinned')$('drawerClose').focus({preventScroll:true});
+}
+function toggleLibrary(){if(drawerMode==='pinned')closeLibrary();else openLibrary()}
+function scheduleDrawerClose(){
+ clearTimeout(drawerTimer);
+ if(drawerMode==='hover')drawerTimer=setTimeout(()=>{
+  if(drawerMode==='hover'&&!sessionDrag&&!$('library').matches(':hover')&&!$('menuButton').matches(':hover')&&!$('library').contains(document.activeElement)&&!hasOpenDialog())closeLibrary();
+ },170);
+}
+function wireLibrary(){
+ for(const node of [$('menuButton'),$('library')]){
+  node.addEventListener('pointerenter',event=>{
+   if(event.pointerType!=='mouse'||!drawerHover.matches||hasOpenDialog())return;
+   clearTimeout(drawerTimer);
+   if(node===$('menuButton')&&!drawerMode)drawerTimer=setTimeout(()=>{if(!hasOpenDialog()&&node.matches(':hover'))openLibrary('hover')},110);
+  });
+  node.addEventListener('pointerleave',scheduleDrawerClose);
+ }
+ $('library').addEventListener('focusout',scheduleDrawerClose);
+}
+function closeLibrary(){
+ clearTimeout(drawerTimer);if(!drawerMode)return;
+ const restoreFocus=drawerMode==='pinned'||$('library').contains(document.activeElement);
+ drawerMode='';if(sessionDrag)finishSessionDrag(sessionDrag,false);
+ $('reader').inert=false;
+ if(restoreFocus)$('menuButton').focus({preventScroll:true});
+ $('library').inert=true;$('library').classList.remove('open');$('overlay').hidden=true;
+ $('menuButton').setAttribute('aria-expanded','false');$('menuButton').setAttribute('aria-label','開啟歌單');
+}
 function openModal(id){stopScroll();modalTrigger=document.activeElement;$(id).hidden=false;requestAnimationFrame(()=>$(id).querySelector('input,button')?.focus())}
 function closeModal(id,force=false){if(id==='editorModal'&&!force&&editorValue()!==editorInitial&&!confirm('放棄尚未儲存的編輯？'))return;$(id).hidden=true;if(id==='quickRepairModal')quickRepairDraft=null;if(id==='settingsModal')$('cfgToken').value='';modalTrigger?.focus()}
 function closeOutside(e,id){if(e.target.id===id)closeModal(id)}
@@ -543,9 +692,9 @@ async function checkForUpdate(){const button=$('checkUpdateButton');button.disab
 $('lyricsWrap').addEventListener('scroll',()=>{updateProgress();clearTimeout(window.positionTimer);window.positionTimer=setTimeout(savePosition,250)},{passive:true});['touchstart','wheel','pointerdown'].forEach(event=>$('lyricsWrap').addEventListener(event,stopScroll,{passive:true}));$('lyricsWrap').addEventListener('keydown',e=>{if(['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(e.key))stopScroll()});$('lyricsWrap').tabIndex=0;
 window.addEventListener('pagehide',savePosition);window.addEventListener('online',()=>syncNow());window.addEventListener('offline',()=>setStatus('pending',hasPending()?'離線 · 有待同步變更':'離線 · 使用本機歌單'));window.addEventListener('resize',updateProgress);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopScroll();savePosition()}else{if(joysoundReturnPending&&!$('editorModal').hidden){joysoundReturnPending=false;setTimeout(()=>{$('fJoysoundStatus').focus()},150)}if(!$('setupModal').hidden)return;if(config.gistId)syncNow()}});
-document.addEventListener('keydown',e=>{const modal=[...document.querySelectorAll('.dialog-backdrop')].reverse().find(m=>!m.hidden);if(e.key==='Escape'){if(modal&&modal.id==='quickRepairModal')closeQuickRepair();else if(modal&&modal.id!=='setupModal')closeModal(modal.id);else closeLibrary()}if(e.key==='Tab'&&modal){const items=[...modal.querySelectorAll('button,input,textarea,a,summary')].filter(x=>!x.disabled&&x.getClientRects().length);const first=items[0],last=items.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}}});
+document.addEventListener('keydown',e=>{const modal=[...document.querySelectorAll('.dialog-backdrop')].reverse().find(m=>!m.hidden);if(e.key==='Escape'){if(sessionDrag){finishSessionDrag(sessionDrag,false);return}if(modal&&modal.id==='quickRepairModal')closeQuickRepair();else if(modal&&modal.id!=='setupModal')closeModal(modal.id);else closeLibrary()}const focusRoot=modal||(drawerMode==='pinned'?$('library'):null);if(e.key==='Tab'&&focusRoot){const items=[...focusRoot.querySelectorAll('button,input,textarea,a,summary,select')].filter(x=>!x.disabled&&x.getClientRects().length);const first=items[0],last=items.at(-1);if(!focusRoot.contains(document.activeElement)){e.preventDefault();(e.shiftKey?last:first)?.focus()}else if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}}});
 window.addEventListener('storage',e=>{if(e.key===stateKey())showToast('另一個分頁更新了歌單。請在該分頁繼續編輯，避免互相覆蓋。',null,6000)});
-loadLocal();if(config.localOnly&&applyAuditTags())persist();applyTheme();matchMedia('(prefers-color-scheme:dark)').addEventListener('change',applyTheme);setSize(prefs.size);setSpeed(prefs.speed);renderList();currentId=null;refreshReader()
+wireLibrary();loadLocal();if(config.localOnly&&applyAuditTags())persist();applyTheme();matchMedia('(prefers-color-scheme:dark)').addEventListener('change',applyTheme);setSize(prefs.size);setSpeed(prefs.speed);renderList();currentId=null;refreshReader()
 
 if(config.gistId&&config.token)syncNow();else if(config.localOnly)setStatus('pending','本機收藏 · 尚未連線');else openModal('setupModal');
 if('serviceWorker' in navigator){let reloading=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloading)return;reloading=true;location.reload()});window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('./sw.js');swRegistration=reg;showUpdate(reg);reg.addEventListener('updatefound',()=>{const worker=reg.installing;worker?.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)showUpdate(reg)})});await reg.update()}catch{}})}
