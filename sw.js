@@ -1,4 +1,4 @@
-const CACHE = 'romaji-v2-20261213-session-drawer';
+const CACHE = 'romaji-v2-20261213-drawer-motion';
 const ASSETS = ['./', './index.html', './design.css', './manifest.json', './icon.svg', './enhancements.js', './romanizer-worker.js'];
 
 self.addEventListener('install', event => {
